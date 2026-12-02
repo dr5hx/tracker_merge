@@ -14,23 +14,17 @@ jobs:
     strategy:
       matrix:
         platform: [ ubuntu-latest ]
-        python-version: [ 3.9 ]
+        python-version: [ '3.12' ]
     name: Build
     runs-on: ${{ matrix.platform }}
+    env:
+      TZ: Asia/Shanghai
     steps:
       - name: Check out code
-        uses: actions/checkout@v3
-        with:
-          ref: master
-
-      - name: Get dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install libxml2 libxml2-dev
-          \cp -f /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -44,11 +38,13 @@ jobs:
           python run.py
 
       - name: Commit files
+        if: github.event_name != 'pull_request'
         run: |
-          sudo git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          sudo git config --local user.name "github-actions[bot]"
-          sudo git rm --cached --ignore-unmatch -r -f *
-          sudo git add .
-          sudo git commit -m "Add sync changes"
-          sudo git checkout -B master
-          sudo git push -uf origin master
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add -A -- all.txt best_all.txt daily_back
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Add sync changes"
+          git push origin HEAD:master
